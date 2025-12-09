@@ -6,10 +6,12 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^5.2",
-    "sqlite3": "^5.1.7",
     "body-parser": "^2.2.1",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.2",
     "node-fetch": "^3.3.2",
-    "cors": "^2.8.5"
-  }
+    "sqlite3": "^5.1.7"
+  },
+  "type": "module"
 }

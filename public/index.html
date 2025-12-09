@@ -1,18 +1,54 @@
 <!doctype html>
 <html>
+
 <head>
   <meta charset="utf-8">
   <title>Personalized AI Assistant Prototype</title>
   <style>
-    body { font-family: system-ui, Arial; max-width:800px; margin:20px auto; padding:10px; }
-    label{display:block;margin-top:8px}
-    input, select, textarea{width:100%;padding:8px;margin-top:4px}
-    button{padding:10px 14px;margin-top:10px}
-    .row{display:flex;gap:8px}
-    .col{flex:1}
-    .output{white-space:pre-wrap;background:#f7f7f7;padding:12px;border-radius:6px;margin-top:12px}
+    body {
+      font-family: system-ui, Arial;
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 10px;
+    }
+
+    label {
+      display: block;
+      margin-top: 8px
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px
+    }
+
+    button {
+      padding: 10px 14px;
+      margin-top: 10px
+    }
+
+    .row {
+      display: flex;
+      gap: 8px
+    }
+
+    .col {
+      flex: 1
+    }
+
+    .output {
+      white-space: pre-wrap;
+      background: #f7f7f7;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 12px
+    }
   </style>
 </head>
+
 <body>
   <h2>Personalized AI Assistant — Prototype</h2>
   <form id="userForm">
@@ -30,8 +66,10 @@
       </div>
     </div>
   </form>
-
   <hr>
+
+  <br />
+  <br />
   <h3>Generate Personalized Response</h3>
   <label>Select User ID<input id="userId" placeholder="Enter numeric user id (e.g., 1)"></label>
   <label>Model
@@ -48,42 +86,46 @@
   <div class="output" id="output">Responses will appear here.</div>
 
   <script>
-    const form = document.getElementById('userForm');
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(form);
-      const body = Object.fromEntries(fd.entries());
-      const res = await fetch('/collect', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
-      const j = await res.json();
-      if (j.ok) {
-        alert('Saved user id: ' + j.id + '. Use this id in Generate section.');
-      } else alert('Error: ' + JSON.stringify(j));
-    });
+    const run = () => {
+      const form = document.getElementById('userForm');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const body = Object.fromEntries(fd.entries());
+        const res = await fetch('/collect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await res.json();
+        if (j.ok) {
+          alert('Saved user id: ' + j.id + '. Use this id in Generate section.');
+        } else alert('Error: ' + JSON.stringify(j));
+      });
 
-    document.getElementById('genBtn').addEventListener('click', async (e) => {
-      e.preventDefault();
-      const uid = document.getElementById('userId').value;
-      const model = document.getElementById('modelSelect').value;
-      if (!uid) return alert('Enter user id');
-      const out = document.getElementById('output');
-      out.textContent = 'Generating...';
-      const ep = model === 'base' ? '/generate' : '/generate-trained';
-      const res = await fetch(ep, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ userId: Number(uid) }) });
-      const j = await res.json();
-      out.textContent = j.text || JSON.stringify(j, null, 2);
-    });
+      document.getElementById('genBtn').addEventListener('click', async (e) => {
+        e.preventDefault();
+        const uid = document.getElementById('userId').value;
+        const model = document.getElementById('modelSelect').value;
+        if (!uid) return alert('Enter user id');
+        const out = document.getElementById('output');
+        out.textContent = 'Generating...';
+        const ep = model === 'base' ? '/generate' : '/generate-trained';
+        const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: Number(uid) }) });
+        const j = await res.json();
+        out.textContent = j.text || JSON.stringify(j, null, 2);
+      });
 
-    document.getElementById('trainBtn').addEventListener('click', async () => {
-      const res = await fetch('/train', { method:'POST' });
-      const j = await res.json();
-      alert('Train result: ' + JSON.stringify(j));
-    });
+      document.getElementById('trainBtn').addEventListener('click', async () => {
+        const res = await fetch('/train', { method: 'POST' });
+        const j = await res.json();
+        alert('Train result: ' + JSON.stringify(j));
+      });
 
-    document.getElementById('healthBtn').addEventListener('click', async () => {
-      const res = await fetch('/health-servercheck');
-      const j = await res.json();
-      alert('Health: ' + JSON.stringify(j));
-    });
+      document.getElementById('healthBtn').addEventListener('click', async () => {
+        const res = await fetch('/health-servercheck');
+        const j = await res.json();
+        alert('Health: ' + JSON.stringify(j));
+      });
+    }
+    run();
   </script>
 </body>
+
 </html>

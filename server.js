@@ -4,11 +4,13 @@ import fetch from 'node-fetch';
 import path from 'path';
 import fs from 'fs';
 import cors from 'cors';
-
-import db from './db';
+import db from './db.js';
+import dotenv from 'dotenv';
+dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const __dirname = import.meta.dirname;
 
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));

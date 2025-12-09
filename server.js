@@ -72,7 +72,8 @@ app.post('/generate', async (req, res) => {
       const text = mockBaseResponse(user);
       return res.json({ model: 'base-mock', text });
     }
-    const system = "You are a helpful, warm assistant. Follow these rules: address user by name, tailor to African diaspora experiences, give actionable steps, warm supportive tone, simple clear English.";
+    const lang = user.preferred_language || "English";
+    const system = `You are a helpful, warm assistant. Follow these rules: address user by name, tailor to African diaspora experiences, give actionable steps, warm supportive tone, and in simple clear ${lang}.`;
     const prompt = `User info:\nFullname: ${user.fullname}\nOrigin: ${user.country_of_origin}\nResidence: ${user.country_of_residence}\nPurpose: ${user.purpose}\nPreferred Language: ${user.preferred_language}\n\nWrite a personalized message of ~200-350 words, address the user by name, include 3 actionable steps, and keep tone warm.`;
     const resp = await callOpenAI(system, [{ role: 'user', content: prompt }]);
     res.json({ model: 'base', text: resp.text, raw: resp.raw });
@@ -113,11 +114,12 @@ app.post('/generate-trained', async (req, res) => {
         } catch (e) { }
       });
     }
+    const lang = user.preferred_language || "English";
     if (!OPENAI_KEY) {
-      const text = `(mock trained) Hello ${user.fullname}, this is a trained-ish response. Based on your purpose ${user.purpose}, here are 3 targeted steps: 1) ... 2) ... 3) ... \n(Enable OPENAI_API_KEY to get real outputs)`;
+      const text = `(mock trained) Hello ${user.fullname}, this is a trained-ish response. Based on your purpose ${user.purpose}, here are 3 targeted steps: 1) ... 2) ... 3) ... \n(Enable OPENAI_API_KEY to get real outputs in ${lang})`;
       return res.json({ model: 'trained-mock', text });
     }
-    const system = "You are a helpful, warm assistant following the training style: address user by name, African diaspora framing, actionable steps, warm tone, simple English.";
+    const system = `You are a helpful, warm assistant following the training style: address user by name, African diaspora framing, actionable steps, warm tone, and in simple ${lang}.`;
     const prompt = `${fewShot}\nNow produce a personalized message for ${user.fullname} (origin: ${user.country_of_origin}, residence: ${user.country_of_residence}) who needs help with: ${user.purpose}. Include 3 concrete next steps.`;
     const resp = await callOpenAI(system, [{ role: 'user', content: prompt }]);
     res.json({ model: 'trained', text: resp.text, raw: resp.raw });

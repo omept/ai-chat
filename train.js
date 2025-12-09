@@ -2,9 +2,10 @@
 Helper to run pseudo-training from CLI.
 Usage: node train.js
 */
-import db from './db.js';
+import { getTrainingUsers } from './db.js';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 const __dirname = import.meta.dirname;
 
@@ -22,32 +23,53 @@ const DEFAULT_USERS = [
   { fullname: 'Feranmi Idi', country_of_origin: 'Tanzania', country_of_residence: 'Sweden', purpose: 'cultural integration' },
 ];
 
-async function run() {
-  const users = await db.getAllUsers();
-   if (!users || users.length === 0) {
-    console.log('No users found in DB, using default users.');
+export async function pseudoTrain() {
+
+  const dir = path.join(__dirname, 'data');
+  const out = path.join(dir, 'trained_data.jsonl');
+  const flag = path.join(dir, 'trained.flag');
+
+  if (fs.existsSync(out) && fs.existsSync(flag)) {
+    const m = 'Pseudo training has been previously executed. Process cancelled.'
+    terminalLogger(m)
+    return m;
+  };
+
+
+  let users = await getTrainingUsers();
+  if (!users || users.length === 0) {
+    terminalLogger('No users found in DB, using default users.');
     users = DEFAULT_USERS;
   }
 
   const trainingData = [];
 
   users.forEach((u) => {
-    for (let i=0;i<5;i++) {
       const q = `I am ${u.fullname}, originally from ${u.country_of_origin} now in ${u.country_of_residence}. I need help with ${u.purpose}.`;
       const a = `Hello ${u.fullname},\n\nI understand your situation as someone from the African diaspora. Here are steps: 1) Research local community orgs. 2) Prepare your paperwork: list specific documents. 3) Connect with mentors online.\n\nWarmly.`;
       trainingData.push({ prompt: q, completion: a });
-    }
   });
 
-  const dir = path.join(__dirname, 'data');
 
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
 
-  const out = path.join(dir, 'trained_data.jsonl');
-  fs.writeFileSync(out, trainingData.map(e=>JSON.stringify(e)).join('\n'));
+  fs.writeFileSync(out, trainingData.map(e => JSON.stringify(e)).join('\n'));
   fs.writeFileSync(path.join(dir, 'trained.flag'), 'trained');
-  console.log('Wrote', out);
+ 
+  if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    terminalLogger('Wrote', out);
+    return
+  }
 
+  return 'Wrote ' + out;
 }
 
-run().catch(console.error);
+function terminalLogger(...s){
+   if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    console.log(s);
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  pseudoTrain().catch(console.error);
+}

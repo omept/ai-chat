@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "pseudo-train": "node train.js"
   },
   "dependencies": {
     "body-parser": "^2.2.1",

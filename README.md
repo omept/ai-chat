@@ -5,22 +5,22 @@ A minimal Node.js + Express prototype that collects user info, saves it to SQLit
 
 This repo includes:
 - Backend (Express) with endpoints: `/collect`, `/generate`, `/train`, `/generate-trained`, `/health-servercheck`
-- SQLite DB stored locally at `data/users.db`
+- SQLite DB stored locally at `$data/users.db`. Data can be set by updating the `DATA_DIR` in the `.env` file. 
 - Simple frontend `public/index.html` with form and controls
 - A pseudo-training pipeline that creates `trained_data.jsonl` (synthetic examples) and a flag file indicating training completed
 - Minimal styling and clear README instructions
 
 ## Architecture
 - `server.js` — main Express server, endpoints, LLM calls
-- `db.js` — sqlite helper (initializes DB and simple insert/query)
-- `public/index.html` — frontend form + JS to call backend
+- `db.js` — sqlite helper (initializes DB and creates migration for saving users)
+- `public/index.html` — frontend form + JS to call backend endpoints
 - `train.js` — pseudo-training utility used by `/train` endpoint to create synthetic training examples
-- `data/` — contains `users.db`, `trained_data.jsonl`, and `trained.flag` after running `/train`
+- `data/` — contains `users.db`, `trained_data.jsonl`, and `trained.flag` after running `/train` or `npm run pseudo-train`
 
 ### High level
 1. User fills form on frontend → POST `/collect` → saved to SQLite.
 2. POST `/generate` → server calls base LLM (OpenAI ChatCompletion) with a templated prompt using the user's stored info and returns a personalized message.
-3. POST `/train` → server generates 5-10 synthetic examples based on user data and writes `trained_data.jsonl`. This simulates adapter/fine-tuning.
+3. POST `/train` → server generates synthetic examples based on user data or custom user data if no data exists in the database. It then writes the generated data to `trained_data.jsonl`. This simulates adapter/fine-tuning.
 4. POST `/generate-trained` → server uses the synthetic examples as few-shot demonstrations and calls the same LLM, producing a "trained/adapted" output.
 5. If no OpenAI API key is supplied, the server returns deterministic mock outputs so the prototype still functions offline.
 

@@ -4,8 +4,11 @@ import fetch from 'node-fetch';
 import path from 'path';
 import fs from 'fs';
 import cors from 'cors';
-import db from './db.js';
 import dotenv from 'dotenv';
+import { getUser, insertUser } from './db.js';
+import { pseudoTrain } from './train.js';
+
+
 dotenv.config();
 
 const app = express();
@@ -52,7 +55,7 @@ app.post('/collect', async (req, res) => {
   try {
     const user = req.body;
     if (!user || !user.fullname) return res.status(400).json({ error: 'missing user fullname' });
-    const id = await db.insertUser(user);
+    const id = await insertUser(user);
     res.json({ ok: true, id });
   } catch (e) {
     console.error(e);
@@ -63,7 +66,7 @@ app.post('/collect', async (req, res) => {
 app.post('/generate', async (req, res) => {
   try {
     const { userId } = req.body;
-    const user = await db.getUser(userId);
+    const user = await getUser(userId);
     if (!user) return res.status(404).json({ error: 'user not found' });
     if (!OPENAI_KEY) {
       const text = mockBaseResponse(user);
@@ -82,22 +85,11 @@ app.post('/generate', async (req, res) => {
 // Pseudo-training endpoint
 app.post('/train', async (req, res) => {
   try {
-    // Read users and create synthetic examples
-    const users = await db.getAllUsers();
-    const examples = [];
-    users.forEach((u) => {
-      for (let i=0;i<5;i++) {
-        const q = `I am ${u.fullname}, originally from ${u.country_of_origin} now in ${u.country_of_residence}. I need help with ${u.purpose}.`;
-        const a = `Hello ${u.fullname},\n\nI understand your situation as someone from the African diaspora. Here are steps: 1) Research local community orgs. 2) Prepare your paperwork: list specific documents. 3) Connect with mentors online.\n\nWarmly.`;
-        examples.push({ prompt: q, completion: a });
-      }
-    });
+
+    const message = await pseudoTrain();
     const outPath = path.join(DATA_DIR, 'trained_data.jsonl');
-    const fh = fs.createWriteStream(outPath, { flags: 'w' });
-    examples.forEach(e => fh.write(JSON.stringify(e) + "\n"));
-    fh.end();
-    fs.writeFileSync(path.join(DATA_DIR, 'trained.flag'), 'trained');
-    res.json({ ok: true, examples: examples.length, path: outPath });
+
+    res.json({ ok: true, message, path: outPath });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: e.message });
@@ -107,18 +99,18 @@ app.post('/train', async (req, res) => {
 app.post('/generate-trained', async (req, res) => {
   try {
     const { userId } = req.body;
-    const user = await db.getUser(userId);
+    const user = await getUser(userId);
     if (!user) return res.status(404).json({ error: 'user not found' });
     const trainedPath = path.join(DATA_DIR, 'trained_data.jsonl');
     const trainedFlag = fs.existsSync(path.join(DATA_DIR, 'trained.flag'));
     let fewShot = '';
     if (trainedFlag && fs.existsSync(trainedPath)) {
-      const lines = fs.readFileSync(trainedPath, 'utf8').trim().split('\n').slice(0,6);
+      const lines = fs.readFileSync(trainedPath, 'utf8').trim().split('\n').slice(0, 6);
       lines.forEach((ln, idx) => {
         try {
           const obj = JSON.parse(ln);
-          fewShot += `Example ${idx+1} - Q: ${obj.prompt}\nA: ${obj.completion}\n\n`;
-        } catch(e){}
+          fewShot += `Example ${idx + 1} - Q: ${obj.prompt}\nA: ${obj.completion}\n\n`;
+        } catch (e) { }
       });
     }
     if (!OPENAI_KEY) {
@@ -136,7 +128,7 @@ app.post('/generate-trained', async (req, res) => {
 });
 
 app.get('/health-servercheck', (req, res) => {
-  res.json({ status: 'ok', env: { OPENAI_KEY: !!OPENAI_KEY } });
+  res.json({ status: 'ok' });
 });
 
 // Serve frontend

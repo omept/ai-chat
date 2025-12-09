@@ -52,9 +52,9 @@ export const getUser = (id) =>
     });
   });
 
-export const getAllUsers = () =>
+export const getTrainingUsers = () =>
   new Promise((resolve, reject) => {
-    db.all(`SELECT * FROM users`, [], (err, rows) => {
+    db.all(`SELECT * FROM users LIMIT 10`, [], (err, rows) => {
       if (err) return reject(err);
       resolve(rows);
     });

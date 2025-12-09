@@ -46,32 +46,69 @@
       border-radius: 6px;
       margin-top: 12px
     }
+
+    .alert {
+      padding: 10px 15px;
+      border-radius: 5px;
+      margin: 5px 0;
+      font-weight: bold;
+    }
+
+    .alert-success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .alert-error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
   </style>
 </head>
 
 <body>
   <h2>Personalized AI Assistant — Prototype</h2>
+  <hr />
+  <br />
+
+  <h3>User Creation</h3>
+  <div id="userCreationMessage"></div>
   <form id="userForm">
     <label>Full Name<input name="fullname" required></label>
     <label>Country of Origin<input name="country_of_origin" required></label>
     <label>Country of Residence<input name="country_of_residence" required></label>
     <label>Purpose<textarea name="purpose" rows="2" required></textarea></label>
-    <label>Preferred Language<input name="preferred_language" value="English"></label>
+    <label>Preferred Language
+      <select name="preferred_language">
+        <option value="English" selected>English</option>
+      </select>
+    </label>
     <div class="row">
       <div class="col">
         <button type="submit">Save User</button>
       </div>
-      <div class="col">
-        <button id="trainBtn" type="button">Train (pseudo)</button>
-      </div>
     </div>
   </form>
-  <hr>
+  <hr />
+
+  <br />
+  <br />
+  <h3>API Access Level Pseudo Training</h3>
+  <div class="row">
+    <div class="col">
+      <button id="trainBtn" type="button">Train (pseudo)</button>
+    </div>
+  </div>
+  <div id="trainAlert"></div>
+  <br />
+  <hr />
 
   <br />
   <br />
   <h3>Generate Personalized Response</h3>
-  <label>Select User ID<input id="userId" placeholder="Enter numeric user id (e.g., 1)"></label>
+  <label>Select User ID<input id="userId" placeholder="Enter numeric user id (example: 1)"></label>
   <label>Model
     <select id="modelSelect">
       <option value="base">Base Model</option>
@@ -83,45 +120,88 @@
     <div class="col"><button id="healthBtn" type="button">Server Health</button></div>
   </div>
 
+  <div id="genAlert"></div>
+  <div id="healthAlert"></div>
+
   <div class="output" id="output">Responses will appear here.</div>
 
   <script>
+
     const run = () => {
+      const showAlert = (elementId, message, type = "success") => {
+        const el = document.getElementById(elementId);
+        el.textContent = message;
+        el.className = `alert alert-${type}`;
+      };
+
       const form = document.getElementById('userForm');
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(form);
         const body = Object.fromEntries(fd.entries());
-        const res = await fetch('/collect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        const j = await res.json();
+        let j;
+        try {
+          const res = await fetch('/collect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          j = await res.json();
+        } catch (error) {
+          showAlert("userCreationMessage", 'Something went wrong while trying to process your request. Please contact admin.', "error");
+          return
+        }
+
+        const uMessageBox = document.getElementById("userCreationMessage");
+        uMessageBox.className = "";
+
         if (j.ok) {
-          alert('Saved user id: ' + j.id + '. Use this id in Generate section.');
-        } else alert('Error: ' + JSON.stringify(j));
+          uMessageBox.textContent = 'Saved User ID: ' + j.id + '. Use this id in Generate section.';
+          uMessageBox.classList.add("alert", "alert-success");
+        } else {
+          uMessageBox.textContent = 'Error occured. Please contact admin.';
+          uMessageBox.classList.add("alert", "alert-error");
+        }
+        form.reset()
       });
 
       document.getElementById('genBtn').addEventListener('click', async (e) => {
         e.preventDefault();
         const uid = document.getElementById('userId').value;
         const model = document.getElementById('modelSelect').value;
-        if (!uid) return alert('Enter user id');
+        if (!uid) {
+          showAlert("genAlert", "Enter user id", "error");
+          return;
+        } else {
+          document.getElementById("genAlert").textContent = "";
+        }
+
         const out = document.getElementById('output');
         out.textContent = 'Generating...';
         const ep = model === 'base' ? '/generate' : '/generate-trained';
-        const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: Number(uid) }) });
-        const j = await res.json();
-        out.textContent = j.text || JSON.stringify(j, null, 2);
+        try {
+          const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: Number(uid) }) });
+          const j = await res.json();
+          out.textContent = j.text || JSON.stringify(j, null, 2);
+        } catch (error) {
+          out.textContent = 'Something went wrong while trying to process your request. Please contact admin.';
+        }
       });
 
       document.getElementById('trainBtn').addEventListener('click', async () => {
-        const res = await fetch('/train', { method: 'POST' });
-        const j = await res.json();
-        alert('Train result: ' + JSON.stringify(j));
+        try {
+          const res = await fetch('/train', { method: 'POST' });
+          const j = await res.json();
+          showAlert("trainAlert", 'Train result: ' + j.message, "success");
+        } catch (error) {
+          showAlert("trainAlert", 'Something went wrong while trying to process your request. Please contact admin.', "error");
+        }
       });
 
       document.getElementById('healthBtn').addEventListener('click', async () => {
-        const res = await fetch('/health-servercheck');
-        const j = await res.json();
-        alert('Health: ' + JSON.stringify(j));
+        try {
+          const res = await fetch('/health-servercheck');
+          const j = await res.json();
+          showAlert("healthAlert", 'Health: ' + j.status, "success");
+        } catch (error) {
+          showAlert("healthAlert", 'Something went wrong while trying to process your request. Please contact admin.', "error");
+        }
       });
     }
     run();

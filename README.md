@@ -65,3 +65,4 @@ node server.js
 
 ## Notes
 - This is intentionally minimal and educational. The server will still work without an OpenAI key, responding with mock responses so you can test the flow end-to-end.
+- OpenAI bills you per request or in batches so use the app, which is only a prototype, with caution one you decide to use an **OPENAI_KEY** key.

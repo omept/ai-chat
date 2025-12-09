@@ -25,24 +25,29 @@ This repo includes:
 5. If no OpenAI API key is supplied, the server returns deterministic mock outputs so the prototype still functions offline.
 
 ## Models & Training approach
-- **Base model**: Any OpenAI-compatible ChatCompletion model (set via `BASE_MODEL` env var, default `gpt-4o-mini` in README). The code expects `OPENAI_API_KEY` env var to call the real API.
-- **Trained/adapted model**: Pseudo-training — we generate few-shot JSONL examples (`trained_data.jsonl`) and include them in prompt as demonstrations. This is lightweight and portable; you can replace it with real fine-tuning (OpenAI fine-tune, HuggingFace PEFT, Mini LoRA) later.
-- Training script demonstrates pipeline:
+- **Base model**: Any OpenAI-compatible ChatCompletion model (set via `BASE_MODEL` env var, default `gpt-4o-mini`). The code expects `OPENAI_API_KEY` env var to call the real API.
+- **Trained/adapted model**: Pseudo-training — the app generates few-shot JSONL examples (`trained_data.jsonl`) and include them in prompt as demonstrations.
+- Training script demonstrates the pipeline below:
   - Read user records from SQLite
-  - Generate synthetic Q/A pairs that follow the assistant rules (address user by name, African diaspora framing, actionable steps, warm supportive tone, simple English)
+  - Generate synthetic Q/A pairs that follow the assistant rules (address user by name, African diaspora framing, actionable steps, warm supportive tone, simple English or preferred language)
   - Save to `data/trained_data.jsonl`
 
 ## How to run (local)
-1. Install Node.js (>=18) and npm.
+1. Install Node.js (>=24) and npm.
 2. Clone/unzip this project.
 3. From project root:
 ```bash
+copy .env.example .env 
+# update the content of .env with the values to use in the application
 npm install
-# (optional) export OPENAI_API_KEY="sk-..."
+
+# ------------ optionally, run the command below to execute pseudo training. ------------
+# npm run pseudo-train 
+
 node server.js
 ```
-4. Open `http://localhost:3000` in your browser.
-5. Use the form to create a user, then use the dropdown to choose model and generate responses. Click **Train** to create the synthetic training examples and enable the `Trained Model` behavior.
+4. Open `http://localhost:$PORT` in your browser. Replace `$PORT` with the value you used in `.env`
+5. Use the form to create a user, then use the dropdown to choose model and generate responses. Click **Train** to create the synthetic training examples if you skipped running `npm run pseudo-train` as this would enable the `Trained Model` behavior.
 
 ## Endpoints
 - `POST /collect` — Accepts JSON user object, saves to SQLite.
@@ -55,7 +60,6 @@ node server.js
 - Replace pseudo-training with real fine-tuning: OpenAI fine-tune API, HuggingFace PEFT, or Mini LoRA.
 - Add authentication and user profiles.
 - Persistent model metadata, more advanced retrieval for personalization (semantic search over user docs).
-- Background job queue for long training jobs (e.g., using BullMQ + Redis).
 - Better frontend UX and input validation, file uploads for CV/resumes.
 
 ## Notes

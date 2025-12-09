@@ -108,7 +108,7 @@
   <br />
   <br />
   <h3>Generate Personalized Response</h3>
-  <label>Select User ID<input id="userId" placeholder="Enter numeric user id (example: 1)"></label>
+  <label>User ID<input id="userId" placeholder="Enter numeric user id (example: 1)"></label>
   <label>Model
     <select id="modelSelect">
       <option value="base">Base Model</option>
@@ -152,19 +152,19 @@
         uMessageBox.className = "";
 
         if (j.ok) {
-          uMessageBox.textContent = 'Saved User ID: ' + j.id + '. Use this id in Generate section.';
-          uMessageBox.classList.add("alert", "alert-success");
+          showAlert("userCreationMessage", 'Saved User ID: ' + j.id + '. Use this id in Generate section.', 'success');
+          form.reset()
         } else {
-          uMessageBox.textContent = 'Error occured. Please contact admin.';
-          uMessageBox.classList.add("alert", "alert-error");
+          showAlert("userCreationMessage", 'Error occured. Please contact admin.', 'error');
         }
-        form.reset()
       });
 
       document.getElementById('genBtn').addEventListener('click', async (e) => {
         e.preventDefault();
         const uid = document.getElementById('userId').value;
         const model = document.getElementById('modelSelect').value;
+        const out = document.getElementById('output');
+
         if (!uid) {
           showAlert("genAlert", "Enter user id", "error");
           return;
@@ -172,13 +172,18 @@
           document.getElementById("genAlert").textContent = "";
         }
 
-        const out = document.getElementById('output');
         out.textContent = 'Generating...';
         const ep = model === 'base' ? '/generate' : '/generate-trained';
         try {
           const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: Number(uid) }) });
           const j = await res.json();
+          // alert(JSON.stringify(j))
+          if (j.error) {
+            out.textContent = j.error;
+            return
+          }
           out.textContent = j.text || JSON.stringify(j, null, 2);
+
         } catch (error) {
           out.textContent = 'Something went wrong while trying to process your request. Please contact admin.';
         }

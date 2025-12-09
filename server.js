@@ -47,7 +47,7 @@ async function callOpenAI(systemPrompt, messages) {
   });
   const data = await res.json();
   const text = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : JSON.stringify(data);
-  return { text, raw: data };
+  return { text };
 }
 
 // Save user info

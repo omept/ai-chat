@@ -25,7 +25,7 @@ This repo includes:
 5. If no OpenAI API key is supplied, the server returns deterministic mock outputs so the prototype still functions offline.
 
 ## Models & Training approach
-- **Base model**: Any OpenAI-compatible ChatCompletion model (set via `BASE_MODEL` env var, default `gpt-4o-mini`). The code expects `OPENAI_API_KEY` env var to call the real API.
+- **Base model**: Any OpenAI-compatible ChatCompletion model (set via `BASE_MODEL` env var, default `gpt-4.1-nano`). The code expects `OPENAI_API_KEY` env var to call the real API.
 - **Trained/adapted model**: Pseudo-training — the app generates few-shot JSONL examples (`trained_data.jsonl`) and include them in prompt as demonstrations.
 - Training script demonstrates the pipeline below:
   - Read user records from SQLite
@@ -38,6 +38,7 @@ This repo includes:
 3. From project root:
 ```bash
 copy .env.example .env 
+# change `copy` to `cp` if running on a Mac/Linux
 # update the content of .env with the values to use in the application
 npm install
 
